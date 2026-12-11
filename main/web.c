@@ -320,7 +320,8 @@ static bool validate_tls_pair(const char *cert_pem, size_t cert_len, const char 
 #if defined(MBEDTLS_PK_WRITE_C)
     /* Mbed TLS 4 解析 PKCS#8 RSA 私钥后可能没有缓存公钥，需从私钥导出再比较。 */
     if (rc == PSA_ERROR_INVALID_ARGUMENT &&
-        mbedtls_pk_get_type(&crt.pk) == MBEDTLS_PK_RSA && mbedtls_pk_get_type(&pk) == MBEDTLS_PK_RSA) {
+        mbedtls_pk_get_key_type(&crt.pk) == PSA_KEY_TYPE_RSA_PUBLIC_KEY &&
+        mbedtls_pk_get_key_type(&pk) == PSA_KEY_TYPE_RSA_KEY_PAIR) {
         rc = check_rsa_public_keys(&crt.pk, &pk);
     }
 #endif
