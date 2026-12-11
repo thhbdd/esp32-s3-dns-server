@@ -1,4 +1,4 @@
-# 固件下载、首次刷机、OTA 升级与恢复（v1.0.3）
+# 固件下载、首次刷机、OTA 升级与恢复（v1.0.5）
 
 > 本文档由 AI 整理生成。
 
@@ -6,35 +6,14 @@
 
 ## 1. 从 Releases 下载哪一个？
 
-前往 [**v1.0.3 Releases 页面**](https://github.com/thhbdd/esp32-s3-dns-server/releases/tag/v1.0.3) 下载：
+前往 [**v1.0.5 Releases 页面**](https://github.com/thhbdd/esp32-s3-dns-server/releases/tag/v1.0.5) 下载：
 
 | 文件 | 内容 | 用途 | 烧录地址 |
 |---|---|---|---|
 | `merged-binary.bin` | Bootloader + 分区表 + OTA 初始化 + 应用固件 | 首次烧录、恢复完整镜像 | **`0x0`** |
 | `esp32s3_dns.bin` | 仅 ESP-IDF 应用镜像 | Web UI OTA、或在匹配分区的设备上单独写入应用区 | **OTA：不需要地址**；手动写初始 `ota_0` 才用 `0x20000` |
-| `SHA256SUMS.txt` | 两份镜像的 SHA-256 | 检测下载损坏/误用 | 无 |
 
-固件 SHA-256 校验值：
-
-```text
-1238cf51d1212021b4d39c0c5c2262cb3027ad855c8341dcd05f368ffe22c9bb  merged-binary.bin
-3258f34aeedd060531af02462e295957d5a5b438a66a08fb698f3bf6ba9c0604  esp32s3_dns.bin
-```
-
-应用镜像读取到的 ESP-IDF 版本描述符为 **1.0.3**，体积 **1,223,872 字节**，小于当前项目 `0x180000`（1.5MiB）OTA 应用槽。完整镜像为 **1,354,944 字节**。镜像尺寸及版本号来自随仓库提供的固件文件。
-
-Windows PowerShell 校验：
-
-```powershell
-Get-FileHash .\merged-binary.bin -Algorithm SHA256
-Get-FileHash .\esp32s3_dns.bin -Algorithm SHA256
-```
-
-Linux：
-
-```bash
-sha256sum -c SHA256SUMS.txt
-```
+应用镜像的版本为 **1.0.5**，大小为 **1,225,968 字节**，小于 `0x180000`（1.5 MiB）的 OTA 应用槽。完整镜像大小为 **1,357,040 字节**。
 
 ## 2. 首次烧录方法 A：Windows Flash Download Tool
 
@@ -85,9 +64,9 @@ Web UI 能访问并不代表 DNS 已启动。建议同时检查串口是否存�
 
 1. 在 Web 管理后台备份配置。不要把包含 TLS 私钥、密码的备份上传到 GitHub。
 2. 确保设备供电稳定、Wi-Fi 稳定且你可以在失败时通过 USB 串口救援；更新期间不要主动断电。
-3. 从 Releases 下载 **`esp32s3_dns.bin`** 并核对 SHA-256；**不是** `merged-binary.bin`。
+3. 从 [v1.0.5 Releases](https://github.com/thhbdd/esp32-s3-dns-server/releases/tag/v1.0.5) 下载用于 OTA 的 **`esp32s3_dns.bin`**。
 4. 打开 `http://设备LAN_IP/`，进入「**系统 → 固件升级 / OTA**」，选中 **`esp32s3_dns.bin`**，上传并等待应用校验与重启。
-5. 重启后重新连接设备，确认版本变为 `1.0.3`，DNS UDP/TCP、订阅列表与主要配置仍在。必要时看 ESP-IDF 串口日志/OTA 引导分区。
+5. 重启后重新连接设备，确认版本变为 `1.0.5`，DNS UDP/TCP、订阅列表与主要配置仍在。必要时看 ESP-IDF 串口日志/OTA 引导分区。
 6. 如失败，先确认 OTA 槽有足够空间、上传的文件确为 ESP32-S3 应用镜像、Web 连接没中断，并检查当前分区表与新版本一致。
 
 **OTA 只写入未运行的应用分区**，不会升级 bootloader 或分区表。若今后版本确实调整分区布局，不能仅用普通 OTA 应用镜像替代完整刷机。
