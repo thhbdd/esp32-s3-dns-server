@@ -2,7 +2,11 @@
 
 > 本文档由 AI 整理生成。
 
-当前源码版本为 **v1.0.4**。更新内容见下文；[v1.0.3 发布说明](docs/RELEASE_NOTES_v1.0.3.md) 与 [v1.0.4 更新说明](docs/RELEASE_NOTES_v1.0.4.md) 分别保留。
+当前源码版本为 **v1.0.5**。更新内容见下文；[v1.0.3 发布说明](docs/RELEASE_NOTES_v1.0.3.md) 与 [v1.0.4 更新说明](docs/RELEASE_NOTES_v1.0.4.md) 分别保留。
+
+## 1.0.5 — 修复 TLS 证书与私钥配对校验
+
+- 修复 ESP-IDF 6.1 下匹配的 PKCS#8 RSA 私钥被误报为 `certificate and private key do not match (-0x0087)`。上传时比较证书公钥与从私钥导出的公钥，实际不匹配的组合仍会被拒绝。
 
 ## 1.0.4 — 私有地址 PTR 反向解析本地处理
 
