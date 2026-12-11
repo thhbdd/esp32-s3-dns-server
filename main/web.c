@@ -271,6 +271,26 @@ static int rng_cb(void *ctx, unsigned char *out, size_t len) {
 }
 #endif
 
+#if MBEDTLS_VERSION_MAJOR >= 4 && defined(MBEDTLS_PK_WRITE_C)
+static int check_rsa_public_keys(const mbedtls_pk_context *cert_pk, const mbedtls_pk_context *private_pk) {
+    /* RSA 公钥的 DER 编码包含算法标识及外层结构，额外预留 32 字节。 */
+    unsigned char cert_der[MBEDTLS_PK_MAX_RSA_PUBKEY_RAW_LEN + 32];
+    unsigned char key_der[sizeof(cert_der)];
+    int cert_len = mbedtls_pk_write_pubkey_der(cert_pk, cert_der, sizeof(cert_der));
+    if (cert_len < 0) return cert_len;
+    int key_len = mbedtls_pk_write_pubkey_der(private_pk, key_der, sizeof(key_der));
+    if (key_len < 0) return key_len;
+
+    /* Mbed TLS 从缓冲区末尾写入 DER。 */
+    if (cert_len != key_len ||
+        memcmp(cert_der + sizeof(cert_der) - (size_t)cert_len,
+               key_der + sizeof(key_der) - (size_t)key_len, (size_t)key_len) != 0) {
+        return MBEDTLS_ERR_PK_TYPE_MISMATCH;
+    }
+    return 0;
+}
+#endif
+
 static bool validate_tls_pair(const char *cert_pem, size_t cert_len, const char *key_pem, size_t key_len,
                               char *err, size_t errlen) {
     mbedtls_x509_crt crt;
@@ -297,13 +317,26 @@ static bool validate_tls_pair(const char *cert_pem, size_t cert_len, const char 
     }
 #if MBEDTLS_VERSION_MAJOR >= 4
     rc = mbedtls_pk_check_pair(&crt.pk, &pk);
+#if defined(MBEDTLS_PK_WRITE_C)
+    /* Mbed TLS 4 解析 PKCS#8 RSA 私钥后可能没有缓存公钥，需从私钥导出再比较。 */
+    if (rc == PSA_ERROR_INVALID_ARGUMENT &&
+        mbedtls_pk_get_type(&crt.pk) == MBEDTLS_PK_RSA && mbedtls_pk_get_type(&pk) == MBEDTLS_PK_RSA) {
+        rc = check_rsa_public_keys(&crt.pk, &pk);
+    }
+#endif
 #else
     rc = mbedtls_pk_check_pair(&crt.pk, &pk, rng_cb, NULL);
 #endif
     mbedtls_x509_crt_free(&crt);
     mbedtls_pk_free(&pk);
     if (rc != 0) {
-        snprintf(err, errlen, "certificate and private key do not match (-0x%04x)", (unsigned)-rc);
+        const char *message = "certificate and private key do not match";
+#if MBEDTLS_VERSION_MAJOR >= 4
+        if (rc != MBEDTLS_ERR_PK_TYPE_MISMATCH && rc != PSA_ERROR_INVALID_ARGUMENT) {
+            message = "certificate and private key check failed";
+        }
+#endif
+        snprintf(err, errlen, "%s (-0x%04x)", message, (unsigned)-rc);
         return false;
     }
     return true;
